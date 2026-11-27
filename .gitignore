@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+*.so
+
+.idea/
+.vscode/
+
+*.log
+.DS_Store
+
+experiments/
+tb_logger/

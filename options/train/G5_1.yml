@@ -1,0 +1,271 @@
+mode: fmd
+modalities:
+  fmd:
+    name: FMD_G5_1
+    model_type: ImageRestorationModel
+    scale: 1
+    num_gpu: 1
+    manual_seed:
+    datasets:
+      train:
+        name: FMD_Train
+        type: FMDDataset
+        dataroot_gt:
+        dataroot_lq:
+        io_backend:
+          type: disk
+        noise_levels:
+        - 1
+        - 2
+        - 4
+        - 8
+        - 16
+        types:
+        - TwoPhoton_BPAE_R
+        - TwoPhoton_BPAE_G
+        - TwoPhoton_BPAE_B
+        - TwoPhoton_MICE
+        - Confocal_MICE
+        - Confocal_BPAE_R
+        - Confocal_BPAE_G
+        - Confocal_BPAE_B
+        - Confocal_FISH
+        - WideField_BPAE_R
+        - WideField_BPAE_G
+        - WideField_BPAE_B
+        test_fov: 19
+        captures_per_fov: 50
+        value_scale: 255
+        gt_size: 256
+        use_flip: true
+        use_rot: true
+        finetune_augment: false
+        num_worker_per_gpu: 8
+        batch_size_per_gpu:
+        dataset_enlarge_ratio: 1
+        prefetch_mode: null
+        pin_memory: true
+      val:
+        name: FMD_Val
+        type: FMDDataset
+        dataroot_gt: E:/zxr/datasets/fmdd
+        dataroot_lq: E:/zxr/datasets/fmdd
+        io_backend:
+          type: disk
+        noise_levels:
+        - 1
+        - 2
+        - 4
+        - 8
+        - 16
+        types:
+        - TwoPhoton_BPAE_R
+        - TwoPhoton_BPAE_G
+        - TwoPhoton_BPAE_B
+        - TwoPhoton_MICE
+        - Confocal_MICE
+        - Confocal_BPAE_R
+        - Confocal_BPAE_G
+        - Confocal_BPAE_B
+        - Confocal_FISH
+        - WideField_BPAE_R
+        - WideField_BPAE_G
+        - WideField_BPAE_B
+        test_fov: 19
+        captures_per_fov: 50
+        value_scale: 255
+        num_worker_per_gpu: 0
+        prefetch_mode: null
+    network_g:
+      type: G5_1
+      task: denoise
+      scale: 1
+      in_channels: 1
+      out_channels: 1
+      width: 64
+      n_segments: 64
+      noise_ch: 8
+      stat_width: 40
+      hr_width: 96
+      hr_blocks: 2
+      blocks: [2, 2, 3, 2]
+      stable_vst: true
+      vst_min_slope: 0.1
+      vst_max_slope: 4.0
+      vst_delta_limit: 0.5
+      vst_offset_limit: 0.1
+      vst_alpha_limit: 0.05
+      vst_beta_limit: 0.05
+      noise_floor_var_init: 1.0e-5
+      identity_film: true
+      film_gain_limit: 0.1
+      film_bias_limit: 0.1
+      residual_scale_init: 0.1
+    path:
+      pretrain_network_g: null
+      strict_load_g: true
+      resume_state: null
+    train:
+      total_iter: 500000
+      warmup_iter: 5000
+      use_grad_clip: true
+      param_group_lrs:
+        trunk: 1.0e-4
+        stat: 3.0e-5
+        vst: 1.0e-5
+      scheduler:
+        type: CosineAnnealingRestartLR
+        periods: [500000]
+        restart_weights: [1]
+        eta_min: 1.0e-7
+      optim_g:
+        type: Adam
+        lr: 0.0001
+        weight_decay: 0
+        betas:
+        - 0.9
+        - 0.999
+      pixel_opt:
+        type: PSNRLoss
+        loss_weight: 1.0
+        reduction: mean
+      grad_clip_norm: 300.0
+      ema_decay: 0.999
+    val:
+      grids: false
+      val_freq: 5000
+      save_img: false
+      gray2bgr: false
+      use_image: true
+      max_minibatch: 1
+      metrics:
+        psnr:
+          type: calculate_psnr
+          crop_border: 0
+          test_y_channel: false
+        ssim:
+          type: calculate_ssim
+          crop_border: 0
+          test_y_channel: false
+        rmse:
+          type: calculate_rmse
+          crop_border: 0
+        mae:
+          type: calculate_mae
+          crop_border: 0
+        nrmse:
+          type: calculate_nrmse
+          crop_border: 0
+        fmi:
+          type: calculate_fmi
+          crop_border: 0
+          kernel_size: 11
+        scc:
+          type: calculate_scc
+          crop_border: 0
+    logger:
+      print_freq:
+      save_checkpoint_freq:
+      use_tb_logger: false
+  biosr:
+    name: BioSR_G5_1
+    model_type: ImageRestorationModel
+    scale: 2
+    num_gpu: 1
+    manual_seed: 3407
+    datasets:
+      train:
+        name: BioSR2_Train_x2
+        type: BioSR2PairedSRDataset
+        dataroot:
+        use_hflip: true
+        use_vflip: true
+        use_rot: true
+        finetune_augment: false
+        num_worker_per_gpu: 8
+        batch_size_per_gpu:
+        dataset_enlarge_ratio: 1
+        prefetch_mode: null
+        pin_memory: true
+      val:
+        name: BioSR2_Test_x2
+        type: BioSR2PairedSRDataset
+        dataroot:
+        drop_bad_pairs: true
+    network_g:
+      type: G5_1
+      task: sr
+      scale: 2
+      in_channels: 1
+      out_channels: 1
+      width: 64
+      n_segments: 64
+      noise_ch: 8
+      stat_width: 40
+      hr_width: 96
+      hr_blocks: 2
+      blocks: [2, 2, 3, 2]
+    path:
+      pretrain_network_g: null
+      strict_load_g: true
+      resume_state:
+    train:
+      total_iter: 500000
+      warmup_iter: -1
+      use_grad_clip: true
+      scheduler:
+        type: CosineAnnealingRestartCyclicLR
+        periods:
+        - 182000
+        - 318000
+        restart_weights:
+        - 1
+        - 1
+        eta_mins:
+        - 1.0e-05
+        - 1.0e-07
+        eta_maxs:
+        - 5.0e-05
+        - 1.0e-05
+      optim_g:
+        type: Adam
+        lr: 0.0001
+        weight_decay: 0
+        betas:
+        - 0.9
+        - 0.999
+      pixel_opt:
+        type: L1L2CoBiLoss
+        l1_weight: 0.5
+        l2_weight: 0.5
+        cobi_weight: 0.1
+        ws: 0.1
+        layer: 5-4
+      grad_clip_norm: 1.0
+      ema_decay: 0.999
+    val:
+      grids: false
+      val_freq: 2000
+      save_img: true
+      gray2bgr: false
+      use_image: true
+      max_minibatch: 2
+      metric_groups:
+      - CCPs
+      - ER
+      - F-actin
+      - Microtubules
+      metrics:
+        psnr:
+          type: calculate_psnr
+          crop_border: 2
+        ssim:
+          type: calculate_ssim
+          crop_border: 2
+        rmse:
+          type: calculate_rmse
+          crop_border: 2
+    logger:
+      print_freq:
+      save_checkpoint_freq:
+      use_tb_logger: false
